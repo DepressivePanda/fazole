@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>FAZOLE</title>
+<meta name="theme-color" content="#c8383a">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<!-- tlačítka v rohu během hry -->
+<div id="topbar" class="hidden">
+  <button id="btnWeapons" title="Zbraně (Q)">🎒</button>
+  <button id="btnSound" title="Zvuk (M)">🔊</button>
+  <button id="btnPause" title="Pauza (Esc)">⏸️</button>
+</div>
+
+<!-- hlavní menu -->
+<div id="menu" class="overlay">
+  <div class="panel title-panel" id="titlePanel">
+    <h1 class="logo"><span>F</span><span>A</span><span>Z</span><span>O</span><span>L</span><span>E</span></h1>
+    <p class="tagline">Luštěninová válka o čest, slávu a poslední lžíci omáčky</p>
+    <div class="btn-col">
+      <button class="big" id="btnPlay">▶ Hrát</button>
+      <button id="btnHelp">❓ Jak hrát</button>
+    </div>
+  </div>
+
+  <div class="panel setup-panel hidden" id="setupPanel">
+    <h2>Připrav si fazole</h2>
+    <div id="teams"></div>
+    <button id="btnAddTeam" class="small">+ Přidat tým</button>
+    <div class="opts">
+      <label>Fazolí v týmu
+        <select id="optBeans"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select>
+      </label>
+      <label>Čas na tah
+        <select id="optTime"><option value="30">30 s</option><option value="45" selected>45 s</option><option value="60">60 s</option><option value="90">90 s</option></select>
+      </label>
+      <label>Krajina
+        <select id="optTheme"><option value="random">🎲 Náhodná</option><option value="garden">🌷 Zahrádka</option><option value="sweet">🍰 Cukrárna</option><option value="winter">❄️ Zima</option><option value="mexico">🌵 Mexiko</option></select>
+      </label>
+      <label>Počítač
+        <select id="optAi"><option value="1">Mírný</option><option value="0.6" selected>Normální</option><option value="0.25">Ostrostřelec</option></select>
+      </label>
+    </div>
+    <div class="btn-row">
+      <button id="btnBack">← Zpět</button>
+      <button class="big" id="btnStart">💥 Do boje!</button>
+    </div>
+  </div>
+
+  <div class="panel help-panel hidden" id="helpPanel">
+    <h2>Jak hrát</h2>
+    <p>Každý tým má svoje fazole. Střídáte se po tazích – na každý tah máš omezený čas. Vyhrává tým, kterému zbude poslední fazole. Pozor na vodu, miny a hlavně na vítr!</p>
+    <table class="keys">
+      <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>chůze</td></tr>
+      <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>míření</td></tr>
+      <tr><td><kbd>Mezerník</kbd></td><td>držet = nabíjení síly, pustit = výstřel</td></tr>
+      <tr><td><kbd>Enter</kbd></td><td>skok dopředu</td></tr>
+      <tr><td><kbd>Backspace</kbd></td><td>salto dozadu (vysoký skok)</td></tr>
+      <tr><td><kbd>Q</kbd> / pravé tlačítko</td><td>výběr zbraně</td></tr>
+      <tr><td><kbd>1</kbd>–<kbd>5</kbd></td><td>rozbuška granátů (sekundy)</td></tr>
+      <tr><td><kbd>Tab</kbd></td><td>přepnout na jinou fazoli (před výstřelem)</td></tr>
+      <tr><td>Myš</td><td>klik = cíl (déšť, teleport, stonek), tažení = rozhlížení, kolečko = zoom</td></tr>
+      <tr><td><kbd>M</kbd> / <kbd>Esc</kbd></td><td>zvuk / pauza</td></tr>
+    </table>
+    <p class="tip">💡 Z nebe občas spadne bedna – ❤️ léčí, 📦 obsahuje zbraň. Po pár kolech začne stoupat voda!</p>
+    <div class="btn-row"><button id="btnHelpBack">← Zpět</button></div>
+  </div>
+</div>
+
+<!-- výběr zbraní -->
+<div id="weapons" class="overlay hidden">
+  <div class="panel weapons-panel">
+    <h2>Zbraně</h2>
+    <div id="weaponGrid"></div>
+    <div id="weaponDesc">&nbsp;</div>
+  </div>
+</div>
+
+<!-- pauza -->
+<div id="pause" class="overlay hidden">
+  <div class="panel">
+    <h2>Pauza</h2>
+    <div class="btn-col">
+      <button class="big" id="btnResume">▶ Pokračovat</button>
+      <button id="btnRestart">🔄 Nová hra (stejné týmy)</button>
+      <button id="btnHelp2">❓ Ovládání</button>
+      <button id="btnMenu">🏠 Hlavní menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- vítězství -->
+<div id="victory" class="overlay hidden">
+  <div class="panel victory-panel">
+    <canvas id="winBean" width="220" height="220"></canvas>
+    <h2 id="winTitle">Vítěz!</h2>
+    <div id="winStats"></div>
+    <div class="btn-row">
+      <button class="big" id="btnRematch">🔄 Odveta!</button>
+      <button id="btnMenu2">🏠 Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- dotykové ovládání -->
+<div id="touch" class="hidden">
+  <div class="tleft">
+    <button data-key="ArrowUp" class="t-up">▲</button>
+    <button data-key="ArrowLeft" class="t-left">◀</button>
+    <button data-key="ArrowRight" class="t-right">▶</button>
+    <button data-key="ArrowDown" class="t-down">▼</button>
+  </div>
+  <div class="tright">
+    <button data-tap="Backspace" class="t-flip">↶</button>
+    <button data-tap="Enter" class="t-jump">⤴</button>
+    <button data-key="Space" class="t-fire">💥</button>
+    <button data-act="fuse" class="t-fuse">⏱3</button>
+    <button data-tap="Tab" class="t-tab">⇄</button>
+  </div>
+</div>
+
+<script src="js/util.js"></script>
+<script src="js/terrain.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
